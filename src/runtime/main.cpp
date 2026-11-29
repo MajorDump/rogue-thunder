@@ -957,7 +957,7 @@ static void logSessionHeader(int argc, char** argv) {
     for (int i = 1; i < argc; i++) args += std::string(" ") + argv[i];
     char cwd[PATH_MAX] = "";
     if (!getcwd(cwd, sizeof cwd)) cwd[0] = 0;
-    logf("session", "Red Two %s started %s; exe %s (built %s)%s", rt::update::version(), now, exe, built.c_str(), args.c_str());
+    logf("session", "Red Two %s (Rogue Thunder) started %s; exe %s (built %s)%s", rt::update::version(), now, exe, built.c_str(), args.c_str());
     logf("session", "working directory %s%s%s%s%s%s", cwd, s_sessionLog.empty() ? "" : "; log ", s_sessionLog.c_str(),
          s_logMirrored ? " (also copied to the output of the program that started this one)" : "",
          getenv("APPIMAGE") ? "; AppImage " : "", getenv("APPIMAGE") ? getenv("APPIMAGE") : "");
@@ -1039,7 +1039,7 @@ static void logSessionHeader(int argc, char** argv) {
     for (int i = 1; i < argc; i++) args += std::string(" ") + argv[i];
     char cwd[MAX_PATH] = "";
     GetCurrentDirectoryA(sizeof cwd, cwd);
-    logf("session", "Red Two %s started %04u-%02u-%02u %02u:%02u:%02u; exe %s (built %s)%s", rt::update::version(), now.wYear,
+    logf("session", "Red Two %s (Rogue Thunder) started %04u-%02u-%02u %02u:%02u:%02u; exe %s (built %s)%s", rt::update::version(), now.wYear,
          now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond, exe, built.c_str(), args.c_str());
     logf("session", "working directory %s%s%s%s", cwd, s_sessionLog.empty() ? "" : "; log ", s_sessionLog.c_str(),
          s_logMirrored ? " (also copied to the output of the program that started this one)" : "");

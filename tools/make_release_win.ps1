@@ -1,6 +1,6 @@
 # Packs a Windows build into a zip: the program, its symbols (crash call stacks in the session
 # logs), the DLLs next to it, the license and a short readme.
-#   powershell -ExecutionPolicy Bypass -File tools\make_release_win.ps1 [-BuildDir build\windows] [-Out build\RedTwo-windows-x64.zip]
+#   powershell -ExecutionPolicy Bypass -File tools\make_release_win.ps1 [-BuildDir build\windows] [-Out build\RogueThunder-windows-x64.zip]
 # The program holds the recompiled game: the zip is for the person whose disc it was built from.
 param(
     [string]$BuildDir = "",
@@ -9,14 +9,14 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $BuildDir) { $BuildDir = Join-Path $root "build\windows" }
-if (-not $Out) { $Out = Join-Path $root "build\RedTwo-windows-x64.zip" }
+if (-not $Out) { $Out = Join-Path $root "build\RogueThunder-windows-x64.zip" }
 # Downloads install newer releases themselves (update.cpp) only when built with -DR2_RELEASE=ON
 # (powershell -File tools\build.ps1 -BuildDir build\release-win -Configure -CMakeArgs -DR2_RELEASE=ON).
 $cache = Join-Path $BuildDir "CMakeCache.txt"
 if (-not (Select-String -Path $cache -Pattern '^R2_RELEASE:BOOL=ON' -Quiet)) {
     throw "$BuildDir is not a release build (-DR2_RELEASE=ON): its downloads could not update themselves"
 }
-$stage = Join-Path $root "build\release-windows\Red Two"
+$stage = Join-Path $root "build\release-windows\Rogue Thunder"
 if (Test-Path (Split-Path $stage)) { Remove-Item -Recurse -Force (Split-Path $stage) }
 New-Item -ItemType Directory -Force $stage | Out-Null
 
@@ -54,10 +54,23 @@ Copy-Item (Join-Path $root "LICENSE") (Join-Path $stage "LICENSE.txt")
 $seed = Join-Path $root "build\initial_pipeline_cache.db"
 if (Test-Path $seed) { Copy-Item $seed $stage }
 else { Write-Warning "no build\initial_pipeline_cache.db: the zip has no starter shader list (python tools\make_shader_seed.py)" }
-python (Join-Path $root "tools\third_party_notices.py") $BuildDir (Join-Path $stage "THIRD_PARTY_NOTICES.txt")
-if ($LASTEXITCODE) { throw "third_party_notices.py failed" }
+# (a PC without Python: build\THIRD_PARTY_NOTICES.txt made beforehand with tools\third_party_notices.py is taken as it is)
+$notices = Join-Path $root "build\THIRD_PARTY_NOTICES.txt"
+if (Test-Path $notices) { Copy-Item $notices (Join-Path $stage "THIRD_PARTY_NOTICES.txt") }
+else {
+    python (Join-Path $root "tools\third_party_notices.py") $BuildDir (Join-Path $stage "THIRD_PARTY_NOTICES.txt")
+    if ($LASTEXITCODE) { throw "third_party_notices.py failed" }
+}
 @"
-Red Two - Star Wars: Rogue Squadron II - Rogue Leader, recompiled for PC
+Rogue Thunder - Red Two with War Thunder-style mouse flight
+(Red Two: Star Wars: Rogue Squadron II - Rogue Leader, recompiled for PC)
+
+Mouse flight
+  In flight the mouse moves the aim (the reticle's outer ring) and the craft flies to it. Left
+  button fires, right button is B, middle button the targeting computer. W / S pitch, A / D
+  roll, Q / E yaw, Shift / Ctrl throttle up / down (hold Shift at the top for the boost, hold
+  Ctrl to brake hard), C looks around. F1 > Controls > MOUSE FLIGHT has the settings and turns
+  it off. A controller works as in Red Two.
 
 Requirements
   64-bit Windows 10 or 11, a CPU with AVX2 (Intel Haswell / AMD Zen or newer), a graphics card

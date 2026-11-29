@@ -1011,8 +1011,8 @@ void updateSection() {
     char buf[192];
     switch (u.phase) {
     case P::Available:
-        snprintf(buf, sizeof buf, "Red Two %s is out (you have %s)", u.latest.c_str(), update::version());
-        infoRow("New version", buf, "A newer Red Two is on GitHub. Its release notes say what changed.", kAmber);
+        snprintf(buf, sizeof buf, "Rogue Thunder %s is out (you have %s)", u.latest.c_str(), update::version());
+        infoRow("New version", buf, "A newer Rogue Thunder is on GitHub. Its release notes say what changed.", kAmber);
         if (u.canInstall) {
             if (buttonRow("Update", "DOWNLOAD AND INSTALL",
                           "Downloads the new version, checks it and puts it in place of this one; then Red Two restarts "
@@ -1055,7 +1055,7 @@ void updateSection() {
         break;
     }
     case P::Updated:
-        snprintf(buf, sizeof buf, "Red Two %s (updated from %s)", u.latest.c_str(), u.from.c_str());
+        snprintf(buf, sizeof buf, "Rogue Thunder %s (updated from %s)", u.latest.c_str(), u.from.c_str());
         infoRow("Updated", buf, "This is the new version. Its release notes say what changed.", kGold);
         break;
     default:

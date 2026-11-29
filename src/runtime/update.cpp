@@ -57,7 +57,13 @@ namespace fs = std::filesystem;
 namespace rt::update {
 namespace {
 
-constexpr const char* kApi = "https://api.github.com/repos/gminustwo/red_two/releases/latest";
+// The repository whose releases are this build's updates (CMake's R2_UPDATE_REPO). Rogue Thunder
+// takes them from its own repository: Red Two's releases are without the mouse flight, and a
+// download that installed one would lose it.
+#ifndef R2_UPDATE_REPO
+#define R2_UPDATE_REPO "gminustwo/red_two"
+#endif
+constexpr const char* kApi = "https://api.github.com/repos/" R2_UPDATE_REPO "/releases/latest";
 
 std::mutex s_mutex;
 Status s_status;
@@ -476,7 +482,7 @@ void checkWorker() {
         s_sumsUrl = sumsUrl;
         s_assetSize = assetSize;
         s_status.latest = latest;
-        s_status.pageUrl = j.value("html_url", std::string("https://github.com/gminustwo/red_two/releases/latest"));
+        s_status.pageUrl = j.value("html_url", std::string("https://github.com/" R2_UPDATE_REPO "/releases/latest"));
         s_status.asset = asset;
         s_status.canInstall = can;
         if (s_status.phase == Phase::Checking) s_status.phase = isNewer ? Phase::Available : Phase::Current;
@@ -632,7 +638,7 @@ void init() {
             s.phase = Phase::Updated;
             s.from = from;
             s.latest = version();
-            s.pageUrl = std::string("https://github.com/gminustwo/red_two/releases/tag/v") + version();
+            s.pageUrl = std::string("https://github.com/" R2_UPDATE_REPO "/releases/tag/v") + version();
         });
     }
     const bool automated = envFlag("R2_BACKGROUND") || envFlag("R2_HEADLESS") || getenv("R2_INPUT");
