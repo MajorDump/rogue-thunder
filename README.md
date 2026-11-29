@@ -11,11 +11,7 @@ recompilation of the GameCube game for PC. It adds a mouse-and-keyboard way to f
 with the mouse, and the craft flies there.
 
 <p align="center">
-  <a href="../../releases/download/v1.4.1/rogue-thunder-demo.mp4">
-    <img src="docs/rogue-thunder/preview.webp" alt="Rogue Thunder gameplay preview" width="760">
-  </a>
-  <br>
-  <a href="../../releases/download/v1.4.1/rogue-thunder-demo.mp4"><b>Full gameplay demo</b> (2 min 15 s, MP4)</a>
+  <img src="docs/rogue-thunder/preview.webp" alt="Rogue Thunder gameplay preview" width="760">
 </p>
 
 **No game data is included.** As with Red Two, you need your own disc image of the USA release
