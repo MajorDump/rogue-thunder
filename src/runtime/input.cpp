@@ -24,6 +24,7 @@
 #include "gyro.h"
 #include "hw/gx_fifo.h"
 #include "hotkeys.h"
+#include "mouse_flight.h"
 #include "runtime.h"
 #include "settings.h"
 
@@ -672,14 +673,58 @@ void init(bool pads) {
         if (aurora::pad::port_preference(0).state == aurora::pad::PortAssignment::Controller)
             aurora::pad::set_port_auto(0);
         // The mouse pointer hides after 2 s without mouse input (Aurora's AutoHide; any movement,
-        // click or wheel shows it again), windowed or fullscreen. A passive input layer under the
+        // click or wheel shows it again), windowed or fullscreen; in the game's menus and on the
+        // pause screen it stays shown, and in flight with mouse flight on it is locked and hidden
+        // (mouse_flight.cpp: its movement and buttons go there). A passive input layer under the
         // game's states that preference; ImGui's layer above keeps the pointer while the menu
         // has the mouse.
         (void)aurora::input::register_layer({
             .label = "red_two.pointer",
             .priority = aurora::input::kGameLayerPriority - 1,
-            .onEvent = [](const aurora::input::InputEvent&, void*) { return aurora::input::EventResult::Pass; },
-            .pointerMode = [](void*) { return aurora::input::PointerMode::AutoHide; },
+            .onEvent =
+                [](const aurora::input::InputEvent& e, void*) {
+                    using aurora::input::InputEvent;
+                    if (e.source.kind == aurora::input::InputSource::Kind::Mouse)
+                        if (const auto* p = e.payload.get_if<InputEvent::PointerChanged>()) {
+                            if (p->phase == InputEvent::PointerChanged::Phase::Move) {
+                                if (mouseflight::pointerWanted() == mouseflight::Pointer::Relative)
+                                    mouseflight::pointerMotion(p->delta.x, p->delta.y);
+                            } else if (p->phase == InputEvent::PointerChanged::Phase::Down ||
+                                       p->phase == InputEvent::PointerChanged::Phase::Up) {
+                                // (a press seen in flight only; a release always lets go)
+                                const bool down = p->phase == InputEvent::PointerChanged::Phase::Down;
+                                if (!down || mouseflight::pointerWanted() == mouseflight::Pointer::Relative)
+                                    mouseflight::pointerButton(p->button, down);
+                            } else if (p->phase == InputEvent::PointerChanged::Phase::Cancel) {
+                                for (int b = 1; b <= 3; b++) mouseflight::pointerButton(b, false);
+                            }
+                        }
+                    return aurora::input::EventResult::Pass;
+                },
+            .pointerMode =
+                [](void*) {
+                    switch (mouseflight::pointerWanted()) {
+                    case mouseflight::Pointer::Relative: return aurora::input::PointerMode::Relative;
+                    case mouseflight::Pointer::Visible: return aurora::input::PointerMode::Visible;
+                    default: return aurora::input::PointerMode::AutoHide;
+                    }
+                },
+        });
+        // Mouse flight's War Thunder keys (mouse_flight.cpp): a layer above the game's bindings
+        // takes the presses of W A S D Q E C Shift Ctrl in flight; their releases always pass
+        (void)aurora::input::register_layer({
+            .label = "red_two.mouseflight.keys",
+            .priority = aurora::input::kGameLayerPriority + 10,
+            .onEvent =
+                [](const aurora::input::InputEvent& e, void*) {
+                    using aurora::input::InputEvent;
+                    if (e.source.kind != aurora::input::InputSource::Kind::Keyboard) return aurora::input::EventResult::Pass;
+                    if (const auto* k = e.payload.get_if<InputEvent::KeyChanged>())
+                        return mouseflight::keyEvent(int(k->scancode), k->pressed) ? aurora::input::EventResult::Consume
+                                                                                   : aurora::input::EventResult::Pass;
+                    if (e.payload.get_if<InputEvent::Cancelled>()) mouseflight::keysCancelled();
+                    return aurora::input::EventResult::Pass;
+                },
         });
         gyro::init();
         std::thread(joystickThread).detach();
@@ -771,10 +816,12 @@ void poll() {
         bumperTest(st[0]);
         stickTest(st[0]);
         gyro::apply(st[0], true);
+        mouseflight::apply(st[0]);
     } else {
         memcpy(st, s_lastPads, sizeof st);
         shape();
         gyro::apply(st[0], false);
+        mouseflight::apply(st[0]);
     }
     // a hotkey's modifier (Back) is down, or a hotkey just fired: its buttons are not the game's
     if (hotkeys::muteGame())

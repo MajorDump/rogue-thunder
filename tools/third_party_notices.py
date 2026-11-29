@@ -48,6 +48,9 @@ for name, d in entries:
         continue
     for t in found:
         parts.append(f"{'=' * 78}\n{name}\n{'=' * 78}\n{t}")
+# Rogue Thunder's mouse flight (src/runtime/mouse_flight.cpp) is made after MouseFlight
+t = (root / "tools" / "licenses" / "mouseflight.txt").read_text(encoding="utf-8").strip()
+parts.append(f"{'=' * 78}\nMouseFlight (github.com/brihernandez/MouseFlight)\n{'=' * 78}\n{t}")
 # Windows: Dawn's Direct3D 12 backend brings the DirectX Shader Compiler DLLs
 if (build / "dxcompiler.dll").is_file():
     t = (root / "tools" / "licenses" / "dxc.txt").read_text(encoding="utf-8").strip()

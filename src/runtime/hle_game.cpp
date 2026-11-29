@@ -3,6 +3,7 @@
 #include "runtime.h"
 #include "discord.h"
 #include "gyro.h"
+#include "mouse_flight.h"
 #include "settings.h"
 #include "hw/gx_fifo.h"
 
@@ -409,6 +410,13 @@ void hle_GameFrameDelta(Ctx& c) {
         else if (craft) phase = Phase::Flying;
         discord::gameFrame(phase);
         s_playerFlying.store(phase == Phase::Flying, std::memory_order_relaxed);
+        // mouse flight: the pointer (locked in flight, shown in the menus), the aim and the autopilot
+        mouseflight::setPhase(phase == Phase::Flying     ? mouseflight::Phase::Flying
+                              : phase == Phase::Paused   ? mouseflight::Phase::Paused
+                              : phase == Phase::Cutscene ? mouseflight::Phase::Cutscene
+                              : phase == Phase::FrontEnd ? mouseflight::Phase::FrontEnd
+                                                         : mouseflight::Phase::None);
+        mouseflight::gameFrame(phase == Phase::Flying && inPlay && flyingFrames > 0 && !s_skip ? craft : 0, c.f[1]);
     }
     // R2_DT_LOG: every 10 s, frames and the game time they advanced against the wall clock
     static const bool dtLog = envFlag("R2_DT_LOG");
@@ -545,6 +553,9 @@ void hle_MTXPerspective(Ctx& c) {
 }
 
 void hle_CameraSetup(Ctx& c) {
+    mouseflight::cameraProbe(c.r[3], c.r[4], c.lr);  // (R2_MOUSEFLIGHT_LOG)
+    // mouse flight's camera rig: the matrix replaced for this call, the game's put back after it
+    const mouseflight::CameraOverride mouseCamera(c.r[4]);
     double aspect = c.f[1];
     const double fov = c.f[2];
     const double display = s_displayAspect.load(std::memory_order_relaxed);
@@ -1106,8 +1117,64 @@ void hle_ReticleDraw(Ctx& c) {
         logf("wide", "flight reticle drawn in screen space");
     }
     gatherBp(0x7E5C5221);
+    mouseflight::reticleBegin(c.r[3]);  // (mouse flight: the outer ring where the mouse aims)
     f_7FC6BFA8_orig(c);
+    mouseflight::reticleEnd();
     gatherBp(0x7E5C5220);
+}
+
+// HudSpriteDraw (0x7FC69634): a 2D sprite (texture object r3, f1 / f2 its place in -1..1 screen
+// units, f3 / f4 its scale, f5 its rotation). Mouse flight moves the flight reticle's outer ring
+// (ReticleDraw's first sprite) to where the mouse aims, and leaves out the nose's markers while
+// the camera looks away from the nose.
+// Mouse flight: the HUD (the radar globe, its compass ring) takes the camera's direction from the
+// camera manager's own copy of the game's camera, which follows the craft; for its draw it gets
+// the rig's camera, as the view did.
+void hle_HudDraw(Ctx& c) {
+    const mouseflight::HudCamera hudCamera;
+    f_7FCCB418_orig(c);
+}
+
+// Mouse flight: the Falcon's gun (the level Death Star Escape; mouse_flight.cpp, at GunAim). The
+// gun cockpit's update turns the gun to where the stick is held; with the autopilot engaged it is
+// given the mouse's aim to turn to instead.
+void hle_FalconGunUpdate(Ctx& c) {
+    const mouseflight::GunAim aim(c.r[3]);
+    f_7FC53364_orig(c);
+}
+
+// Mouse flight: the crafts' places from the view's eye (mouse_flight.cpp, at eyeOffsetUpdate).
+// The game moves each craft to the eye + its place every frame and draws its model there; with the
+// rig's camera the eye is not the one the game's books are kept for.
+void hle_CraftEyeOffset(Ctx& c) {
+    mouseflight::eyeOffsetUpdate(c.r[3]);
+    f_7FC30CA8_orig(c);
+}
+
+// Mouse flight: the craft's bank (mouse_flight.cpp, at controlsDone). The game's controls end by
+// storing the craft's pitch, turn and roll rates; the roll rate is replaced for the player's craft.
+void hle_CraftControls(Ctx& c) {
+    const u32 craft = c.r[3];
+    f_7FC32440_orig(c);
+    mouseflight::controlsDone(craft);
+}
+
+void hle_CraftDraw(Ctx& c) {
+    const mouseflight::DrawnCraft drawn(c.r[3]);
+    f_7FC350A4_orig(c);
+}
+
+void hle_HudSpriteDraw(Ctx& c) {
+    float x = float(c.f[1]), y = float(c.f[2]);
+    switch (mouseflight::reticleSprite(c.r[3], x, y)) {
+    case mouseflight::Sprite::Hide: return;  // (the nose's markers with the camera looking away)
+    case mouseflight::Sprite::Move:
+        c.f[1] = c.ps1[1] = rsingle(x);
+        c.f[2] = c.ps1[2] = rsingle(y);
+        break;
+    default: break;
+    }
+    f_7FC69634_orig(c);
 }
 
 // Cutscene movies: CutsceneVideoDraw (0x7FD68C54) draws a movie object's quad (the Death Star's

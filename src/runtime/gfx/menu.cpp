@@ -52,6 +52,7 @@
 #include "../discord.h"
 #include "../update.h"
 #include "../gyro.h"
+#include "../mouse_flight.h"
 #include "../runtime.h"
 #include "../savestate.h"
 #include "../settings.h"
@@ -2383,6 +2384,41 @@ void pageControls() {
     if (toggleRow("Invert gyro pitch", settings::get().gyroInvertY,
                   "Off: tilting the top of the controller toward you raises the nose. On: it lowers it."))
         s_changed = true;
+    heading("MOUSE FLIGHT");
+    {
+        settings::Settings& st = settings::get();
+        if (toggleRow("Mouse flight", st.mouseFlight,
+                      "War Thunder-style mouse aim: in flight the pointer is locked, moving the mouse moves the "
+                      "reticle's outer ring and the craft turns toward it. Left click fires (A), right click is B, "
+                      "the middle button the targeting computer (Y). Pushing a controller's stick hands the craft "
+                      "back to it until the mouse moves again. The pointer stays shown in the menus."))
+            s_changed = true;
+        if (percentRow("Aim speed", st.mouseFlightSpeed,
+                       "How far the aim (the outer ring) moves for a movement of the mouse.", settings::kMouseFlightMin,
+                       settings::kMouseFlightMax, 25))
+            s_changed = true;
+        if (percentRow("Turn response", st.mouseFlightResponse,
+                       "How hard the craft turns toward the aim: higher catches it sooner, lower is gentler.",
+                       settings::kMouseFlightMin, settings::kMouseFlightMax, 25))
+            s_changed = true;
+        if (toggleRow("Invert mouse Y", st.mouseFlightInvertY,
+                      "Off: moving the mouse forward raises the aim. On: it lowers it."))
+            s_changed = true;
+        if (toggleRow("Camera follows the aim", st.mouseFlightCamera,
+                      "On: the chase camera looks where the mouse aims and the craft turns to catch up (as in War "
+                      "Thunder); it blends in from the game's camera at the first mouse movement, so the battle-start "
+                      "shot plays as usual. Off: the game's camera follows the craft. The cockpit keeps its own."))
+            s_changed = true;
+        if (toggleRow("War Thunder keys", st.mouseFlightKeys,
+                      "In flight, as in War Thunder, keys steer the craft on top of the mouse aim, which stays put: "
+                      "W / S nose down / up, Q / E turn left / right, A / D roll; let go and the craft turns back to "
+                      "the aim. Shift / Ctrl move the throttle up / down (the bar beside the shield display); it stays "
+                      "where you leave it. Shift held on at the top is the boost (the chevrons light: S-foils closed, "
+                      "or the craft's burst of speed) until Ctrl. Ctrl held also brakes in full at once. C holds the "
+                      "aim while the mouse looks around. Those keys then leave their usual buttons (B is the right "
+                      "click). Space still fires, Enter pauses."))
+            s_changed = true;
+    }
     heading("SAVE STATES");
     {
         settings::Settings& st = settings::get();
@@ -3375,6 +3411,47 @@ void menuDraw() {
         panel(fg, ImVec2(at.x - 8.f * ui, at.y - 5.f * ui), ImVec2(at.x + tw + 10.f * ui, at.y + px + 5.f * ui), 6.f * ui,
               IM_COL32(6, 14, 30, 170), IM_COL32(2, 6, 14, 190), alpha(kGold, 140), 1.f);
         drawText(fg, s_font, px, at, kGold, buf, 2.f * ui);
+    }
+    // Mouse flight's throttle (Shift / Ctrl, mouse_flight.cpp): a bar beside the game's shield
+    // display at the lower left. That display keeps its place and size in parts of the picture's
+    // height, from the picture's left edge (HUD at screen edges) or from the left edge of the
+    // 4:3 middle of it, so the bar's place is given the same way. The bar runs from the craft's
+    // slowest to its top speed, with a mark at the game's own speed; the three chevrons above
+    // it are lit past the top (the boost: no words, and the game's HUD has no picture for it -
+    // its textures are the crosshair's and the lock's). While Ctrl's brake is on the bar is
+    // faint: the craft brakes in full, and the throttle shown is where it flies once let go.
+    if (!s_open) {
+        float level = 0.f;
+        bool wep = false, brake = false;
+        if (mouseflight::throttleBar(level, wep, brake)) {
+            // the picture in the window, and where the HUD's layout begins in it
+            const float winW = io.DisplaySize.x, winH = io.DisplaySize.y;
+            const bool narrow = s.aspect == settings::Aspect::R4_3;
+            const float aspect = narrow ? 4.f / 3.f : std::min(winW / std::max(winH, 1.f), float(settings::kMaxAspect));
+            const float h = std::min(winH, winW / aspect), w = std::min(winW, winH * aspect);
+            const float left = 0.5f * (winW - w) + (s.hudEdges && !narrow ? 0.f : 0.5f * std::max(0.f, w - h * 4.f / 3.f)), up = 0.5f * (winH - h);
+            const float x0 = left + 0.210f * h, x1 = left + 0.240f * h, top = up + 0.842f * h, bottom = up + 0.978f * h;
+            const float rise = 0.0085f * h, arm = 0.0045f * h, pitch = 0.0085f * h;  // a chevron's height to its point, its arms' thickness, from one to the next
+            const float gap = 0.007f * h, line = std::max(1.5f, 0.0016f * h), in = line + 0.002f * h;
+            const float barTop = top + rise + arm + 2.f * pitch + gap;
+            const ImU32 edge = IM_COL32(236, 160, 44, 230), back = IM_COL32(8, 14, 22, 150), green = IM_COL32(76, 224, 96, 235),
+                        hot = IM_COL32(255, 96, 48, 245);
+            fg->AddRectFilled(ImVec2(x0, barTop), ImVec2(x1, bottom), back);
+            const float fillTop = bottom - in - std::clamp(level, 0.f, 1.f) * (bottom - barTop - 2.f * in);
+            if (level > 0.f) fg->AddRectFilled(ImVec2(x0 + in, fillTop), ImVec2(x1 - in, bottom - in), wep ? hot : brake ? alpha(green, 80) : green);
+            fg->AddRect(ImVec2(x0, barTop), ImVec2(x1, bottom), edge, 0.f, 0, line);
+            const float mid = 0.5f * (barTop + bottom);  // the game's own speed
+            fg->AddLine(ImVec2(x0 - 0.004f * h, mid), ImVec2(x0 + 0.006f * h, mid), edge, line);
+            fg->AddLine(ImVec2(x1 - 0.006f * h, mid), ImVec2(x1 + 0.004f * h, mid), edge, line);
+            // the chevrons, pointing up: each two arms from the bar's sides to a point over its middle
+            const float cx = 0.5f * (x0 + x1), cl = x0 + 0.002f * h, cr = x1 - 0.002f * h;
+            const ImU32 chev = wep ? hot : alpha(edge, 90);
+            for (int i = 0; i < 3; i++) {
+                const float tip = top + float(i) * pitch, foot = tip + rise;
+                fg->AddQuadFilled(ImVec2(cl, foot), ImVec2(cx, tip), ImVec2(cx, tip + arm), ImVec2(cl, foot + arm), chev);
+                fg->AddQuadFilled(ImVec2(cx, tip), ImVec2(cr, foot), ImVec2(cr, foot + arm), ImVec2(cx, tip + arm), chev);
+            }
+        }
     }
     // the mouse in the game's menus (hle_game.cpp): its place in their layout, clicks and wheel
     mouseTest();

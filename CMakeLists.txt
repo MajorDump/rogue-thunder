@@ -191,6 +191,7 @@ set(R2_RUNTIME_SOURCES
     src/runtime/gfx/button_icons.cpp
     src/runtime/input.cpp
     src/runtime/gyro.cpp
+    src/runtime/mouse_flight.cpp
     src/runtime/settings.cpp
     src/runtime/hle_game.cpp
     src/runtime/mods.cpp

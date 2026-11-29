@@ -138,6 +138,14 @@ struct Settings {
     std::string gyroButton = "misc3";
     int gyroSpeedX = 100, gyroSpeedY = 100;
     bool gyroInvertY = false;
+    // Mouse flight (mouse_flight.cpp): War Thunder-style mouse aim in flight - the mouse moves an
+    // aim (the reticle's outer ring) and the craft turns toward it. Speed: how far the aim moves
+    // for the mouse's movement; response: how hard the craft turns toward it (percent).
+    bool mouseFlight = true;
+    int mouseFlightSpeed = 100, mouseFlightResponse = 100;
+    bool mouseFlightInvertY = false;
+    bool mouseFlightCamera = true;  // the chase camera looks along the aim (MouseFlight's camera rig)
+    bool mouseFlightKeys = true;    // in flight W/S pitch, A/D roll, Q/E yaw, Shift boost, Ctrl brake, C free look
     // save states (savestate.cpp): the slot the hotkeys use, and the hotkeys (hotkeys.cpp), each a
     // combination held together: controller buttons by SDL name, keys by SDL key name, " + "
     // between them; empty = none
@@ -164,6 +172,7 @@ const char* gyroModeName(GyroMode m);
 const char* speakersName(Speakers s);  // as settings.ini writes it
 const char* stickCurveName(StickCurve c);  // as settings.ini writes it
 inline constexpr int kGyroSpeedMin = 10, kGyroSpeedMax = 400;
+inline constexpr int kMouseFlightMin = 25, kMouseFlightMax = 400;
 float resolutionScale(Resolution r);  // Aurora frame buffer scale; 0 = the window's own size
 float aspectValue(Aspect a);          // width / height (4:3 = the game's own); -1 = the window's
 inline constexpr int kFpsChoices[] = {60, 90, 120, 144};

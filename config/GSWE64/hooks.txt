@@ -65,6 +65,20 @@ hle     MTXPerspective
 hle     TargetingPass
 # Widescreen: the flight reticle is 2D quads at the aim point projected with the (wide) camera
 hle     ReticleDraw
+# Mouse flight (mouse_flight.cpp): the reticle's outer ring where the mouse aims
+hle     HudSpriteDraw
+# Mouse flight: the HUD (radar globe, compass ring) by the rig's camera
+hle     HudDraw
+# Mouse flight: the Falcon's gun (Death Star Escape) is aimed by the mouse: the gun cockpit's
+# update is given the mouse's aim in place of the stick's
+hle     FalconGunUpdate
+# Mouse flight: with the rig's camera the crafts stay where they fly and are drawn there (the game
+# keeps and draws them by their place from the view's eye, which is the rig's then)
+hle     CraftEyeOffset
+hle     CraftDraw
+# Mouse flight: the craft's bank - the roll rate the game's controls store is replaced for the
+# player's craft while the autopilot steers (MouseFlight's roll rule)
+hle     CraftControls
 # Widescreen: cutscene movies (quads in the 3D scene sized for the game's view) fill the screen
 hle     CutsceneVideoDraw
 # Widescreen: the terrain's span array is sized for the 4:3 view; wider views overflowed it.
