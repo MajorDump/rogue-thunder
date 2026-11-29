@@ -77,7 +77,7 @@ The build is Red Two's own; it recompiles the game from your disc. On Windows (V
 Build Tools, CMake 3.25+, Ninja, clang-cl):
 
 ```powershell
-git clone --recursive https://github.com/MajorDump/rogue-thunder
+git clone --recursive -b rogue-thunder https://github.com/MajorDump/rogue-thunder
 cd rogue-thunder
 powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Disc "<your Rogue Leader disc image>"
 build\windows\red_two.exe
@@ -88,16 +88,15 @@ Linux, the Steam Deck and macOS build the same way as Red Two (see
 
 ### Add it to a Red Two checkout you already have
 
-The mouse flight itself is one commit on top of Red Two v1.4, tagged `mouse-flight-1.4.1`
-(without this fork's name, page and update source):
+The mouse flight itself is one commit on top of Red Two v1.4, `7f58012` (without this fork's
+name, page and update source):
 
 ```powershell
-git remote add rogue-thunder https://github.com/MajorDump/rogue-thunder
-git fetch rogue-thunder --tags
-git cherry-pick mouse-flight-1.4.1
+git fetch https://github.com/MajorDump/rogue-thunder rogue-thunder
+git cherry-pick 7f58012
 ```
 
-or as a patch: `https://github.com/MajorDump/rogue-thunder/compare/v1.4...mouse-flight-1.4.1.patch`.
+or as a patch: `https://github.com/MajorDump/rogue-thunder/commit/7f58012.patch`.
 Nearly all of it is one new file, `src/runtime/mouse_flight.cpp`; the rest are small hooks.
 
 ## Notes
